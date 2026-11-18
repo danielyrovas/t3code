@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { buildRemoteOpenUrl, EditorId } from "@t3tools/contracts/editor";
 import { T, useGT, useMessages } from "gt-react";
 import { memo, use, useRef } from "react";
@@ -64,6 +64,8 @@ export const OpenInPicker = memo(function OpenInPicker({
   availableEditors,
   openInCwd,
   openInCwdIsFile = false,
+  projectRoot = null,
+  threadId,
   compact = false,
   enableShortcut = true,
   displayMode = "toolbar",
@@ -74,6 +76,10 @@ export const OpenInPicker = memo(function OpenInPicker({
   availableEditors: ReadonlyArray<EditorId>;
   openInCwd: string | null;
   openInCwdIsFile?: boolean;
+  /** The thread's workspace; the editor starts there. */
+  projectRoot?: string | null;
+  /** The thread the open comes from; editors get it as T3_THREAD_ID. */
+  threadId?: ThreadId | undefined;
   compact?: boolean;
   enableShortcut?: boolean;
   displayMode?: "toolbar" | "panel";
@@ -130,6 +136,8 @@ export const OpenInPicker = memo(function OpenInPicker({
         cwd: openInCwd,
         editor,
         position: {},
+        ...(projectRoot ? { projectRoot } : {}),
+        ...(threadId ? { threadId } : {}),
         ...(fileManagerAction === "reveal" && editor === "file-manager" ? { reveal: true } : {}),
       },
     });

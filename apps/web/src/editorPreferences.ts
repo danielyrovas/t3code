@@ -2,7 +2,7 @@ import {
   AuthOrchestrationOperateScope,
   EnvironmentAuthorizationError,
 } from "@t3tools/contracts/auth";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import { EDITORS, EditorId } from "@t3tools/contracts/editor";
 import {
   mapAtomCommandResult,
@@ -94,6 +94,7 @@ export function useOpenInPreferredEditor(
   environmentId: EnvironmentId | null,
   availableEditors: readonly EditorId[],
   projectRoot?: string,
+  threadId?: ThreadId,
 ) {
   const m = useMessages();
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, {
@@ -153,6 +154,7 @@ export function useOpenInPreferredEditor(
         ...(uri ? { position: { line, column } } : options?.exactPath ? { position: {} } : {}),
         editor,
         ...(projectRoot ? { projectRoot } : {}),
+        ...(threadId ? { threadId } : {}),
       },
     });
     return mapAtomCommandResult(result, () => editor);

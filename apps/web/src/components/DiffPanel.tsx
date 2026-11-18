@@ -356,6 +356,8 @@ export default function DiffPanel({
   const openInPreferredEditor = useOpenInPreferredEditor(
     activeThread?.environmentId ?? null,
     availableEditors ?? [],
+    activeCwd,
+    threadRef?.threadId,
   );
   const getDiffFileContents = useAtomCommand(reviewEnvironment.diffFileContents);
   const atomRegistry = useContext(RegistryContext);
@@ -2080,11 +2082,13 @@ export default function DiffPanel({
                             workspaceRoot: activeCwd,
                             repositoryRoot: repositoryFile ? undefined : diffPathRepositoryRoot,
                             threadRef,
+                            threadId: threadRef?.threadId,
                           }
                         : {
                             environmentId: activeThread?.environmentId ?? null,
                             filePath: repositoryFile.path,
                             workspaceRoot: repositoryFile.cwd,
+                            threadId: threadRef?.threadId,
                           },
                       event,
                     );

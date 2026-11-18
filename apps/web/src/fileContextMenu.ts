@@ -1,6 +1,6 @@
 import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { buildRemoteOpenUrl, EDITORS, type EditorId } from "@t3tools/contracts/editor";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
@@ -47,6 +47,8 @@ export interface FileContextMenuTarget {
   readonly isDirectory?: boolean;
   /** Offers this thread's file viewer, which the primary click skips while a Neovim takes the file. */
   readonly threadRef?: ScopedThreadRef | null | undefined;
+  /** The thread the open comes from; editors get it as T3_THREAD_ID. */
+  readonly threadId?: ThreadId | undefined;
 }
 
 function resolveFileContextMenuAbsolutePath(target: FileContextMenuTarget): string | null {
@@ -205,7 +207,14 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
 
     const result = await openInEditor({
       environmentId,
-      input: { cwd: absolutePath, editor, position: {}, ...(reveal ? { reveal: true } : {}) },
+      input: {
+        cwd: absolutePath,
+        editor,
+        position: {},
+        ...(reveal ? { reveal: true } : {}),
+        ...(target.workspaceRoot ? { projectRoot: target.workspaceRoot } : {}),
+        ...(target.threadId ? { threadId: target.threadId } : {}),
+      },
     });
     if (result._tag !== "Failure") return;
     toastManager.add({

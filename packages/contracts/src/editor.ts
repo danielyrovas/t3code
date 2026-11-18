@@ -168,9 +168,9 @@ export const LaunchEditorInput = Schema.Struct({
       column: Schema.optional(PositiveInt),
     }),
   ),
-  /** Workspace the target belongs to; JetBrains IDEs open positioned files in this project. */
+  /** Workspace the target belongs to; JetBrains IDEs open positioned files in this project, and editors start in it. */
   projectRoot: Schema.optional(TrimmedNonEmptyString),
-  /** The thread the open comes from; t3.nvim attaches it. */
+  /** The thread the open comes from; editors get it as T3_THREAD_ID, and t3.nvim attaches it. */
   threadId: Schema.optional(ThreadId),
   /** Only for file-manager; requires the server's shellRevealInFileManager capability. */
   reveal: Schema.optional(Schema.Boolean),
