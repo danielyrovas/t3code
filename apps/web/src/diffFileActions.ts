@@ -4,9 +4,11 @@ import {
   isAbsolutePath,
   isWindowsAbsolutePath,
   normalizeFileMetadataPath,
+  resolveWorkspaceFilePath,
   workspaceRelativeFilePath,
 } from "@t3tools/shared/path";
 
+import type { openInNeovimOrViewer } from "./lib/neovimOpen";
 import { useRightPanelStore } from "./rightPanelStore";
 
 interface OpenDiffFilePrimaryActionInput {
@@ -16,6 +18,8 @@ interface OpenDiffFilePrimaryActionInput {
   readonly repositoryRoot?: string | undefined;
   /** Opens a path as written: a diff names files, so `report.txt:12` is not a line link. */
   readonly openInEditor: (targetPath: string, options: { readonly exactPath: true }) => void;
+  /** Takes thread file opens, with the file viewer as its fallback. */
+  readonly openInNeovim?: typeof openInNeovimOrViewer;
 }
 
 function normalizedRelativePathSegments(
@@ -107,6 +111,7 @@ export function openDiffFilePrimaryAction({
   activeCwd,
   repositoryRoot,
   openInEditor,
+  openInNeovim,
 }: OpenDiffFilePrimaryActionInput): void {
   const workspaceFilePath = resolveDiffPathForWorkspace({
     filePath,
@@ -116,7 +121,20 @@ export function openDiffFilePrimaryAction({
   if (!workspaceFilePath) return;
 
   if (threadRef) {
-    useRightPanelStore.getState().openFile(threadRef, workspaceFilePath);
+    const openViewer = () => useRightPanelStore.getState().openFile(threadRef, workspaceFilePath);
+    if (activeCwd && openInNeovim) {
+      openInNeovim(
+        threadRef.environmentId,
+        {
+          path: resolveWorkspaceFilePath(workspaceFilePath, activeCwd),
+          workspace: activeCwd,
+          threadId: threadRef.threadId,
+        },
+        openViewer,
+      );
+    } else {
+      openViewer();
+    }
     return;
   }
 
