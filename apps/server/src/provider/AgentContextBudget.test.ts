@@ -62,6 +62,7 @@ import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as DesktopBrowserChannel from "../preview/DesktopBrowserChannel.ts";
 import * as PreviewManager from "../preview/Manager.ts";
+import * as ComposerPrompts from "../composer/ComposerPrompts.ts";
 import * as PortScanner from "../preview/PortScanner.ts";
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
 import * as PreviewBrowser from "../preview/PreviewBrowser.ts";
@@ -208,6 +209,7 @@ const layerIdentityAndStores = Layer.mergeAll(
   PendingSettleScripts.layer,
   ThreadSearch.layer,
   PreviewManager.layer,
+  ComposerPrompts.layer,
   PreviewBrowser.layer,
   PreviewAutomationBroker.layer,
   DesktopBrowserChannel.layer,

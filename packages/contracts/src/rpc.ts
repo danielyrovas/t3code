@@ -359,6 +359,11 @@ import {
   TerminalWriteInput,
 } from "./terminal.ts";
 import {
+  ComposerPromptEvent,
+  ComposerReportPromptInput,
+  ComposerReportPromptResult,
+} from "./composerPrompt.ts";
+import {
   DiscoveredLocalServerList,
   ConfiguredLocalServerUrls,
   HtmlPreviewTheme,
@@ -632,6 +637,8 @@ export const WS_METHODS = {
   previewReportStatus: "preview.reportStatus",
   previewStopLocalServer: "preview.stopLocalServer",
 
+  composerReportPrompt: "composer.reportPrompt",
+
   deviceConfigure: "device.configure",
   deviceList: "device.list",
   deviceTestHost: "device.testHost",
@@ -810,6 +817,7 @@ export const WS_METHODS = {
   subscribeTerminalMetadata: "subscribeTerminalMetadata",
   subscribePreviewEvents: "subscribePreviewEvents",
   subscribeHtmlPreviewTheme: "subscribeHtmlPreviewTheme",
+  subscribeComposerPrompts: "subscribeComposerPrompts",
   subscribeDiscoveredLocalServers: "subscribeDiscoveredLocalServers",
   subscribeDeviceState: "subscribeDeviceState",
   subscribeServerConfig: "subscribeServerConfig",
@@ -2260,6 +2268,19 @@ const WsPreviewReportStatusRpc = Rpc.make(WS_METHODS.previewReportStatus, {
   error: Schema.Union([PreviewError, EnvironmentAuthorizationError]),
 });
 
+const WsComposerReportPromptRpc = Rpc.make(WS_METHODS.composerReportPrompt, {
+  payload: ComposerReportPromptInput,
+  success: ComposerReportPromptResult,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsSubscribeComposerPromptsRpc = Rpc.make(WS_METHODS.subscribeComposerPrompts, {
+  payload: Schema.Struct({}),
+  success: ComposerPromptEvent,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
 const WsSubscribePreviewEventsRpc = Rpc.make(WS_METHODS.subscribePreviewEvents, {
   payload: Schema.Struct({}),
   success: PreviewEvent,
@@ -3009,6 +3030,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsPreviewReportStatusRpc,
   WsSubscribePreviewEventsRpc,
   WsSubscribeHtmlPreviewThemeRpc,
+  WsComposerReportPromptRpc,
+  WsSubscribeComposerPromptsRpc,
   WsPreviewStopLocalServerRpc,
   WsSubscribeDiscoveredLocalServersRpc,
   WsDeviceConfigureRpc,
