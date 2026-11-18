@@ -39,6 +39,7 @@ import {
   useComposerDraftStore,
 } from "./composerDraftStore";
 import { environmentCatalog } from "./connection/catalog";
+import { startComposerPromptSync } from "./composerPromptSync";
 import { startDefaultThemeAdoption } from "./hooks/useDefaultTheme";
 import { startEnvironmentThemeRepaint } from "./hooks/useEnvironmentTheme";
 import { startThemeBackground } from "./themeBackground";
@@ -352,6 +353,7 @@ export function startAppServices(): AppRouter {
     catalogValueAtom: environmentCatalog.catalogValueAtom,
   });
   installIdleThreadPages();
+  startComposerPromptSync();
   startMainAppLocationTracking(router);
   startWorkspaceFocus(router);
   startThreadVisitedMigration(appAtomRegistry);
