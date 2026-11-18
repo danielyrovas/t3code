@@ -98,13 +98,23 @@ describe("useFileContextMenu", () => {
       [
         {
           environmentId: BASE_TARGET.environmentId,
-          input: { cwd: "/workspace/project/src/index.ts", editor: "file-manager", position: {} },
+          input: {
+            cwd: "/workspace/project/src/index.ts",
+            editor: "file-manager",
+            position: {},
+            projectRoot: "/workspace/project",
+          },
         },
       ],
       [
         {
           environmentId: BASE_TARGET.environmentId,
-          input: { cwd: "/workspace/project/report.txt:12", editor: "cursor", position: {} },
+          input: {
+            cwd: "/workspace/project/report.txt:12",
+            editor: "cursor",
+            position: {},
+            projectRoot: "/workspace/project",
+          },
         },
       ],
     ]);

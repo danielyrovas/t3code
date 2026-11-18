@@ -42,6 +42,7 @@ import {
   openDiffFilePrimaryAction,
   resolveDiffPathForWorkspace,
 } from "../diffFileActions";
+import { openInNeovimOrViewer } from "../lib/neovimOpen";
 import { toolCallDiff } from "../lib/toolCallDiff";
 import { useCheckpointDiff, useTurnItemDetail } from "~/state/queries";
 import {
@@ -348,6 +349,8 @@ export default function DiffPanel({
   const openInPreferredEditor = useOpenInPreferredEditor(
     activeThread?.environmentId ?? null,
     serverConfig?.availableEditors ?? [],
+    activeCwd,
+    threadRef?.threadId,
   );
   const getDiffFileContents = useAtomCommand(reviewEnvironment.diffFileContents);
   const atomRegistry = useContext(RegistryContext);
@@ -1189,6 +1192,7 @@ export default function DiffPanel({
         repositoryFile === null ? filePath : (repositoryFile.threadPath ?? repositoryFile.path),
       activeCwd: repositoryFile?.threadPath === null ? repositoryFile.cwd : activeCwd,
       repositoryRoot: repositoryFile ? undefined : diffPathRepositoryRoot,
+      openInNeovim: openInNeovimOrViewer,
       openInEditor: (targetPath, options) => {
         void (async () => {
           const result = await openInPreferredEditor(targetPath, options);
@@ -2007,11 +2011,14 @@ export default function DiffPanel({
                             filePath,
                             workspaceRoot: activeCwd,
                             repositoryRoot: repositoryFile ? undefined : diffPathRepositoryRoot,
+                            threadRef,
+                            threadId: threadRef?.threadId,
                           }
                         : {
                             environmentId: activeThread?.environmentId ?? null,
                             filePath: repositoryFile.path,
                             workspaceRoot: repositoryFile.cwd,
+                            threadId: threadRef?.threadId,
                           },
                       event,
                     );

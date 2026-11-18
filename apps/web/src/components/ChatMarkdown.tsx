@@ -160,6 +160,7 @@ import { resolveRemoteOpenState, useRemoteOpenResolution } from "../remoteOpen";
 import { rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
 import { useDiffPanelStore } from "../diffPanelStore";
 import { repositoryFilePath } from "@t3tools/client-runtime/state/thread-repositories";
+import { openInNeovimOrViewer } from "../lib/neovimOpen";
 import { useOpenIssueLink } from "../lib/openIssueLink";
 import {
   preloadIssueDetailPanel,
@@ -784,7 +785,12 @@ function useChatMarkdownState(
     ).data ?? undefined;
   const [preferredEditor] = usePreferredEditor(availableEditors);
   const preferredEditorMenuLabel = openInEditorMenuLabel(preferredEditor, messages);
-  const openInPreferredEditor = useOpenInPreferredEditor(environmentId, availableEditors, cwd);
+  const openInPreferredEditor = useOpenInPreferredEditor(
+    environmentId,
+    availableEditors,
+    cwd,
+    threadRef?.threadId,
+  );
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, {
     reportFailure: false,
   });
@@ -1005,21 +1011,42 @@ function useChatMarkdownState(
       )?.workspaceRoot
     );
   };
-  const openFileInPanel = (fileLinkMeta: MarkdownFileLinkMeta, panelPath: string) => {
+  const openFileInPanel = (
+    fileLinkMeta: MarkdownFileLinkMeta,
+    panelPath: string,
+    tryNeovim = true,
+  ) => {
     if (!threadRef) return;
     // The panel reads relative paths from the thread's folder. A pull request body's `cwd` is the
     // checkout of its repository, which can be another folder.
     const panelRoot = threadPanelRoot(threadRef);
-    const openAt = (path: string) =>
-      useRightPanelStore
-        .getState()
-        .openFile(
-          threadRef,
-          cwd && panelRoot !== undefined && cwd !== panelRoot
-            ? resolveWorkspaceFilePath(path, cwd)
-            : path,
-          fileLinkMeta.line,
-        );
+    const openAt = (path: string) => {
+      const openViewer = () =>
+        useRightPanelStore
+          .getState()
+          .openFile(
+            threadRef,
+            cwd && panelRoot !== undefined && cwd !== panelRoot
+              ? resolveWorkspaceFilePath(path, cwd)
+              : path,
+            fileLinkMeta.line,
+          );
+      if (!cwd || !tryNeovim) {
+        openViewer();
+        return;
+      }
+      openInNeovimOrViewer(
+        threadRef.environmentId,
+        {
+          path: resolveWorkspaceFilePath(path, cwd),
+          line: fileLinkMeta.line,
+          column: fileLinkMeta.column,
+          workspace: panelRoot ?? cwd,
+          threadId: threadRef.threadId,
+        },
+        openViewer,
+      );
+    };
     if (
       fileLinkMeta.workspaceLookupPath === null ||
       !cwd ||
@@ -1159,6 +1186,7 @@ function useChatMarkdownState(
         }
         onOpenInPanel={(path) => openFileInPanel(fileLinkMeta, path)}
         resolveOpenInDiff={() => resolveOpenInDiff(fileLinkMeta)}
+        onOpenInFiles={(path) => openFileInPanel(fileLinkMeta, path, false)}
         onOpenMedia={
           threadRef && canPreviewMedia
             ? () => openMarkdownMedia(mediaPath, fileLinkMeta.filePath)

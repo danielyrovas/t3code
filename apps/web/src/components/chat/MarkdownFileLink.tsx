@@ -52,6 +52,8 @@ interface MarkdownFileLinkProps {
   onOpenInPanel: (panelPath: string, line: number | undefined) => void;
   /** Opens the file in the thread's diff, or null when no turn changed it. */
   resolveOpenInDiff?: (() => (() => void) | null) | undefined;
+  /** Opens in the file viewer, which the primary click skips while a Neovim takes the file. */
+  onOpenInFiles?: ((panelPath: string) => void) | undefined;
   resolveDragPath: () => Promise<string>;
   resolveCopyPaths: () => Promise<ReturnType<typeof markdownFileCopyPaths>>;
   openInEditorMenuLabel: string;
@@ -83,6 +85,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   onOpen,
   onOpenInPanel,
   resolveOpenInDiff,
+  onOpenInFiles,
   openInEditorMenuLabel,
   onOpenInBrowser,
   onOpenMedia,
@@ -267,6 +270,10 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
           ...(onOpenMedia ? ([{ id: "preview-media", label: gt`Preview media` }] as const) : []),
           ...(openInDiff ? ([{ id: "open-in-diff", label: gt`Open diff` }] as const) : []),
           ...(onOpen ? ([{ id: "open", label: openInEditorMenuLabel }] as const) : []),
+          ...(onOpenInFiles && panelPath
+            ? // oxlint-disable-next-line t3code/no-untranslated-copy -- fork-specific control
+              ([{ id: "open-in-files", label: "Open in file viewer" }] as const)
+            : []),
           ...(onOpenInBrowser
             ? ([{ id: "open-in-browser", label: gt`Open in integrated browser` }] as const)
             : []),
@@ -288,6 +295,10 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       }
       if (clicked === "open-in-diff") {
         openInDiff?.();
+        return;
+      }
+      if (clicked === "open-in-files") {
+        if (panelPath) onOpenInFiles?.(panelPath);
         return;
       }
       if (clicked === "open") {
@@ -478,6 +489,7 @@ function areMarkdownFileLinkPropsEqual(
     previous.onOpen === next.onOpen &&
     previous.onOpenInPanel === next.onOpenInPanel &&
     previous.resolveOpenInDiff === next.resolveOpenInDiff &&
+    previous.onOpenInFiles === next.onOpenInFiles &&
     previous.openInEditorMenuLabel === next.openInEditorMenuLabel &&
     previous.onOpenInBrowser === next.onOpenInBrowser &&
     previous.onOpenMedia === next.onOpenMedia &&
