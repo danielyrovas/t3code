@@ -737,6 +737,7 @@ function withOrderedWindows(
 export function collectLimitPools(
   accounts: readonly LimitAccount[],
   now: number,
+  schedule: PaceSchedule = "all",
 ): readonly LimitPool[] {
   const byDriver = new Map<ServerProvider["driver"], LimitAccount[]>();
   for (const account of accounts) {
@@ -763,7 +764,7 @@ export function collectLimitPools(
         accountSortName(left).localeCompare(accountSortName(right)) ||
         left.key.localeCompare(right.key),
     );
-    return { driver, accounts: sorted, windows: poolWindows(sorted, now) };
+    return { driver, accounts: sorted, windows: poolWindows(sorted, now, schedule) };
   });
 }
 
@@ -853,7 +854,11 @@ function compensatedSum(values: readonly number[]): number {
   return sum + correction;
 }
 
-function poolWindows(accounts: readonly LimitAccount[], now: number): readonly LimitPoolWindow[] {
+function poolWindows(
+  accounts: readonly LimitAccount[],
+  now: number,
+  schedule: PaceSchedule,
+): readonly LimitPoolWindow[] {
   const byKey = new Map<string, LimitPoolMember[]>();
   for (const account of accounts) {
     for (const reported of account.limits.windows) {
@@ -886,7 +891,7 @@ function poolWindows(accounts: readonly LimitAccount[], now: number): readonly L
       ) / totalWeight;
     // Judge pace only for windows with reset clocks; others add spend without elapsed time.
     const timed = members.flatMap((m) => {
-      const share = elapsedShare(m.window, now);
+      const share = elapsedShare(m.window, now, schedule);
       return share === null
         ? []
         : [{ used: m.window.usedPercent, elapsed: share, weight: weightOf.get(m)! }];
@@ -1027,27 +1032,65 @@ function resetMillis(window: ServerProviderUsageWindow): number | null {
   return Number.isFinite(at) ? at : null;
 }
 
-export function elapsedShare(window: ServerProviderUsageWindow, now: number): number | null {
+// Fork: pace multi-day windows against a working calendar in the viewer's time zone.
+export type PaceSchedule = "all" | "weekdays" | "workHours";
+const WORK_HOURS = { start: [8, 30], end: [17, 30] } as const;
+
+export function elapsedShare(
+  window: ServerProviderUsageWindow,
+  now: number,
+  schedule: PaceSchedule = "all",
+): number | null {
   const resetsAt = resetMillis(window);
   if (resetsAt === null || window.windowDurationMins === undefined) return null;
   const length = window.windowDurationMins * MINUTE;
   if (length <= 0) return null;
-  return Math.max(0, Math.min(1, (length - (resetsAt - now)) / length));
+  const startsAt = resetsAt - length;
+  // Session windows are rolling, so only windows of a day or more follow the calendar.
+  if (schedule === "all" || length < 24 * 60 * MINUTE) {
+    return Math.max(0, Math.min(1, (now - startsAt) / length));
+  }
+
+  const workHours = schedule === "workHours";
+  let elapsed = 0;
+  let total = 0;
+  // oxlint-disable-next-line effecttsgo/global-date -- Pace follows the viewer's local calendar.
+  const day = new Date(startsAt);
+  day.setHours(0, 0, 0, 0);
+  while (day.getTime() < resetsAt) {
+    const weekday = day.getDay();
+    const opens = workHours ? day.setHours(...WORK_HOURS.start) : day.getTime();
+    const workEnds = workHours ? day.setHours(...WORK_HOURS.end) : 0;
+    const midnight = day.setHours(24, 0, 0, 0);
+    if (weekday === 0 || weekday === 6) continue;
+    const closes = workHours ? workEnds : midnight;
+    const from = Math.max(startsAt, opens);
+    const to = Math.min(resetsAt, closes);
+    if (to <= from) continue;
+    total += to - from;
+    elapsed += Math.max(0, Math.min(now, to) - from);
+  }
+  return total === 0 ? null : elapsed / total;
 }
 
 // The remaining view places even pace at time remaining.
 export function paceRemainingPercent(
   window: ServerProviderUsageWindow,
   now: number,
+  schedule: PaceSchedule = "all",
 ): number | null {
-  const elapsed = elapsedShare(window, now);
+  const elapsed = elapsedShare(window, now, schedule);
   return elapsed === null ? null : Math.round((1 - elapsed) * 100);
 }
 
 export type LimitPace = "ahead" | "on" | "under";
 
-export function paceOf(window: ServerProviderUsageWindow, now: number): LimitPace | null {
-  const elapsed = elapsedShare(window, now);
+export function paceOf(
+  window: ServerProviderUsageWindow,
+  now: number,
+  schedule: PaceSchedule = "all",
+): LimitPace | null {
+  const elapsed = elapsedShare(window, now, schedule);
   return elapsed === null ? null : paceOfShares(window.usedPercent, elapsed);
 }
 
