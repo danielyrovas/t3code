@@ -12,6 +12,7 @@ import {
   remainingPercent,
   usageLimitDisplayPercent,
   type ResetCreditChoice,
+  type PaceSchedule,
 } from "@t3tools/shared/usageLimits";
 import { T, Var, useGT, useMessages, plural, part } from "gt-react";
 import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
@@ -140,6 +141,7 @@ function SegmentPopover({
   window,
   reset,
   now,
+  paceSchedule,
   redeem,
   onRedeem,
 }: {
@@ -147,6 +149,7 @@ function SegmentPopover({
   readonly window: LimitPoolMember["window"];
   readonly reset: LimitPoolWindow["resets"][number] | undefined;
   readonly now: number;
+  readonly paceSchedule: PaceSchedule;
   readonly redeem: ReturnType<typeof useResetCredit> | null;
   readonly onRedeem: (choice: ResetCreditChoice) => void;
 }) {
@@ -156,7 +159,7 @@ function SegmentPopover({
   const m = useMessages();
   const remaining = remainingPercent(window);
   const displayed = usageLimitDisplayPercent(remaining, showUsed);
-  const timeLeft = paceRemainingPercent(window, now);
+  const timeLeft = paceRemainingPercent(window, now, paceSchedule);
   const resetsIn = formatResetsIn(window, now, m, "in");
   const where =
     account.environments.length > 0
@@ -259,7 +262,10 @@ function SegmentPopover({
  * segment moves it instead of opening a second one. The payload is the segment
  * it currently describes.
  */
-type SegmentPayload = Omit<Parameters<typeof SegmentPopover>[0], "now" | "onRedeem">;
+type SegmentPayload = Omit<
+  Parameters<typeof SegmentPopover>[0],
+  "now" | "onRedeem" | "paceSchedule"
+>;
 const SegmentPopoverContext = createContext<ReturnType<
   typeof PopoverCreateHandle<SegmentPayload>
 > | null>(null);
@@ -270,12 +276,14 @@ function ActiveSegmentPopover({
   payload,
   pools,
   now,
+  paceSchedule,
 }: {
   readonly handle: ReturnType<typeof PopoverCreateHandle<SegmentPayload>>;
   readonly actions: RefObject<PopoverPrimitive.Root.Actions | null>;
   readonly payload: SegmentPayload;
   readonly pools: readonly LimitPool[];
   readonly now: number;
+  readonly paceSchedule: PaceSchedule;
 }) {
   const available = pools.some((pool) =>
     displayLimitWindows(pool).some((window) =>
@@ -302,6 +310,7 @@ function ActiveSegmentPopover({
       <SegmentPopover
         {...payload}
         now={now}
+        paceSchedule={paceSchedule}
         onRedeem={(choice) => {
           handle.close();
           payload.redeem?.confirm(choice);
@@ -315,19 +324,7 @@ function ActiveSegmentPopover({
  * The confirm is a sibling of the popover, not a child: dialogs stack under
  * popovers, and the popover closes as the confirm opens.
  */
-function PoolSegment({
-  account,
-  ...props
-}: {
-  readonly account: LimitAccount;
-  readonly window: LimitPoolMember["window"];
-  readonly reset: LimitPoolWindow["resets"][number] | undefined;
-  readonly refillPercent: number;
-  readonly color: string;
-  readonly now: number;
-  readonly index: number;
-  readonly showAccountName: boolean;
-}) {
+function PoolSegment({ account, ...props }: Omit<Parameters<typeof SegmentTriggers>[0], "redeem">) {
   return account.redeem ? (
     <RedeemableSegment account={account} redeemAt={account.redeem} {...props} />
   ) : (
@@ -372,12 +369,14 @@ function SegmentTriggers({
   refillPercent,
   color,
   now,
+  paceSchedule,
   index,
   showAccountName,
 }: SegmentPayload & {
   readonly refillPercent: number;
   readonly color: string;
   readonly now: number;
+  readonly paceSchedule: PaceSchedule;
   readonly index: number;
   readonly showAccountName: boolean;
 }) {
@@ -386,7 +385,7 @@ function SegmentTriggers({
   const payload: SegmentPayload = { account, window, reset, redeem };
   const remaining = remainingPercent(window);
   const displayed = usageLimitDisplayPercent(remaining, showUsed);
-  const timeLeft = paceRemainingPercent(window, now);
+  const timeLeft = paceRemainingPercent(window, now, paceSchedule);
   const [segmentRef, paceMark] = usePaceMark(
     timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed),
   );
@@ -593,10 +592,12 @@ function PoolBar({
   pool,
   color,
   now,
+  paceSchedule,
 }: {
   readonly pool: LimitPoolWindow;
   readonly color: string;
   readonly now: number;
+  readonly paceSchedule: PaceSchedule;
 }) {
   const restores = new Map(pool.resets.map((reset) => [reset.member.account.key, reset]));
   const gt = useGT();
@@ -616,6 +617,7 @@ function PoolBar({
               refillPercent={member.refillPercent}
               color={normalizeProviderAccentColor(member.account.accentColor) ?? color}
               now={now}
+              paceSchedule={paceSchedule}
               index={position + 1}
               showAccountName={pool.columns.length > 1}
             />
@@ -642,12 +644,14 @@ function PoolWindowCard({
   pool,
   color,
   now,
+  paceSchedule,
   label,
   description,
 }: {
   readonly pool: LimitPoolWindow;
   readonly color: string;
   readonly now: number;
+  readonly paceSchedule: PaceSchedule;
   readonly label?: string | null | undefined;
   readonly description?: string | undefined;
 }) {
@@ -686,7 +690,7 @@ function PoolWindowCard({
           </span>
         ) : null}
       </div>
-      <PoolBar pool={pool} color={color} now={now} />
+      <PoolBar pool={pool} color={color} now={now} paceSchedule={paceSchedule} />
       {description ? (
         <p className="text-xs text-muted-foreground md:col-span-2">{description}</p>
       ) : null}
@@ -756,10 +760,12 @@ function PoolSection({
   pool,
   now,
   links,
+  paceSchedule,
 }: {
   readonly pool: LimitPool;
   readonly now: number;
   readonly links: readonly ExternalUsageLink[];
+  readonly paceSchedule: PaceSchedule;
 }) {
   const color = barColor(pool.driver);
   const label = providerClients.get(pool.driver)?.label ?? String(pool.driver);
@@ -791,6 +797,7 @@ function PoolSection({
             pool={window}
             color={color}
             now={now}
+            paceSchedule={paceSchedule}
             label={details?.label}
             description={details?.description}
           />
@@ -803,16 +810,18 @@ function PoolSection({
 export function UsageLimitsPooled({
   presentations,
   now,
+  paceSchedule = "all",
 }: {
   readonly presentations: Parameters<typeof collectLimitAccounts>[0];
   readonly now: number;
+  readonly paceSchedule?: PaceSchedule;
 }) {
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const gt = useGT();
   const m = useMessages();
   const [segmentPopover] = useState(() => PopoverCreateHandle<SegmentPayload>());
   const segmentPopoverActions = useRef<PopoverPrimitive.Root.Actions | null>(null);
-  const pools = collectLimitPools(collectLimitAccounts(presentations), now);
+  const pools = collectLimitPools(collectLimitAccounts(presentations), now, paceSchedule);
   const quotaSources = collectHttpQuotaSources(presentations);
   const notices = collectLimitNotices(presentations, m);
   const externalLinks = collectExternalUsageLinks(presentations, m);
@@ -836,6 +845,7 @@ export function UsageLimitsPooled({
               pool={pool}
               now={now}
               links={externalLinks.filter((link) => link.driver === pool.driver)}
+              paceSchedule={paceSchedule}
             />
           </Fragment>
         ))}
@@ -849,6 +859,7 @@ export function UsageLimitsPooled({
               payload={payload}
               pools={pools}
               now={now}
+              paceSchedule={paceSchedule}
             />
           ) : null
         }
