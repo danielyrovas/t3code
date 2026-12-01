@@ -48,6 +48,10 @@ import { ProjectScript, type ProjectMutation } from "./project.ts";
 import { DEFAULT_RUNTIME_MODE, RuntimeMode } from "./providerPolicy.ts";
 import { BrowserProfile, BrowserProfileId, DEFAULT_BROWSER_PROFILE_ID } from "./browserProfile.ts";
 import {
+  GitHubNotificationSettings,
+  GitHubNotificationSettingsPatch,
+} from "./githubNotifications.ts";
+import {
   BrowserRecordingFrameRate,
   DEFAULT_BROWSER_RECORDING_FRAME_RATE,
   DEFAULT_PREVIEW_APPEARANCE,
@@ -1763,6 +1767,9 @@ export const ServerSettings = Schema.Struct({
   ),
   /** Skill names hidden from every agent on this environment. */
   disabledSkills: DisabledSkills.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  githubNotifications: GitHubNotificationSettings.pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
 });
 export type ServerSettings = typeof ServerSettings.Type;
 
@@ -2485,6 +2492,7 @@ export const ServerSettingsPatch = Schema.Struct({
     Schema.Struct({ projectId: ProjectId, name: McpServerName }),
   ),
   disabledSkills: Schema.optionalKey(DisabledSkills),
+  githubNotifications: Schema.optionalKey(GitHubNotificationSettingsPatch),
 });
 export type ServerSettingsPatch = typeof ServerSettingsPatch.Type;
 

@@ -35,6 +35,7 @@ import {
   useComposerDraftStore,
 } from "./composerDraftStore";
 import { startComposerPromptSync } from "./composerPromptSync";
+import { startGitHubNotificationDelivery } from "./components/githubNotifications/desktopDelivery";
 import { startDefaultThemeAdoption } from "./hooks/useDefaultTheme";
 import { startEnvironmentThemeRepaint } from "./hooks/useEnvironmentTheme";
 import { startThemeBackground } from "./themeBackground";
@@ -314,6 +315,7 @@ export function startAppServices(): AppRouter {
     pendingThreadIdsAtom: threadEnvironment.pendingThreadIdsAtom,
   });
   startComposerPromptSync();
+  startGitHubNotificationDelivery();
   startMainAppLocationTracking(router);
   startWorkspaceFocus(router);
   startThreadVisitedMigration(appAtomRegistry);

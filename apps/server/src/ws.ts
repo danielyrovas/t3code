@@ -261,6 +261,7 @@ import * as DeviceService from "./device/DeviceService.ts";
 import { remoteSshDeviceHosts } from "./device/localSshDeviceHost.ts";
 import * as PreviewManager from "./preview/Manager.ts";
 import * as ComposerPrompts from "./composer/ComposerPrompts.ts";
+import * as GitHubNotificationsService from "./githubNotifications/GitHubNotificationsService.ts";
 import { issueAssetUrl } from "./assets/AssetAccess.ts";
 import {
   attachmentRelativePath,
@@ -3423,6 +3424,11 @@ const layerWsRpc = (
         const vcsStatusBroadcaster = yield* VcsStatusBroadcaster.VcsStatusBroadcaster;
         const previewManager = yield* PreviewManager.PreviewManager;
         const composerPrompts = yield* ComposerPrompts.ComposerPrompts;
+        // Optional so harnesses that build these handlers without it keep working.
+        const githubNotifications = Option.getOrElse(
+          yield* Effect.serviceOption(GitHubNotificationsService.GitHubNotificationsService),
+          () => GitHubNotificationsService.unavailable,
+        );
         const portDiscovery = yield* PortScanner.PortDiscovery;
         const providerRegistry = yield* ProviderRegistry.ProviderRegistry;
         const providerInstances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
@@ -4983,6 +4989,11 @@ const layerWsRpc = (
               originClientId: clientId,
             }),
           [WS_METHODS.subscribeComposerPrompts]: (_input) => composerPrompts.events,
+          [WS_METHODS.githubNotificationsAction]: (input) => githubNotifications.action(input),
+          [WS_METHODS.githubNotificationsMarkAllRead]: (input) =>
+            githubNotifications.markAllRead(input),
+          [WS_METHODS.githubNotificationsRefresh]: (_input) => githubNotifications.refresh,
+          [WS_METHODS.subscribeGitHubNotifications]: (_input) => githubNotifications.snapshots,
           [WS_METHODS.deviceConfigure]: (input) => deviceService.configure(input),
           [WS_METHODS.deviceTestHost]: (input) => deviceService.testHost(input),
           [WS_METHODS.deviceEasAccount]: (input) => deviceService.easAccount(input),

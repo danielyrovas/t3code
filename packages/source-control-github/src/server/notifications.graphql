@@ -1,0 +1,105 @@
+# One notification's pull request or issue. `GraphQLResolver.aliased` repeats it under an alias
+# per notification, so a poll's lookups go in one request and a missing subject fails only its own.
+
+query NotificationSubject($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issueOrPullRequest(number: $number) {
+      ... on Issue {
+        issueState: state
+        stateReason
+        author {
+          login
+          avatarUrl
+        }
+        comments(last: 1) {
+          totalCount
+          nodes {
+            createdAt
+            bodyText
+            url
+            author {
+              login
+              avatarUrl
+            }
+          }
+        }
+      }
+      ... on PullRequest {
+        pullRequestState: state
+        isDraft
+        reviewDecision
+        author {
+          login
+          avatarUrl
+        }
+        comments(last: 1) {
+          totalCount
+          nodes {
+            createdAt
+            bodyText
+            url
+            author {
+              login
+              avatarUrl
+            }
+          }
+        }
+        reviews(last: 1) {
+          nodes {
+            submittedAt
+            bodyText
+            url
+            author {
+              login
+              avatarUrl
+            }
+          }
+        }
+        commits(last: 1) {
+          nodes {
+            commit {
+              statusCheckRollup {
+                state
+                # The first page only; the counts above cover every check.
+                contexts(first: 50) {
+                  checkRunCountsByState {
+                    state
+                    count
+                  }
+                  statusContextCountsByState {
+                    state
+                    count
+                  }
+                  nodes {
+                    ... on StatusContext {
+                      context
+                      state
+                      targetUrl
+                      description
+                      createdAt
+                    }
+                    ... on CheckRun {
+                      name
+                      status
+                      conclusion
+                      detailsUrl
+                      startedAt
+                      completedAt
+                      checkSuite {
+                        workflowRun {
+                          workflow {
+                            name
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

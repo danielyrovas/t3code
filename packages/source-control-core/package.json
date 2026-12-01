@@ -23,6 +23,10 @@
       "types": "./src/server/driver.ts",
       "import": "./src/server/driver.ts"
     },
+    "./server/notifications": {
+      "types": "./src/server/notifications.ts",
+      "import": "./src/server/notifications.ts"
+    },
     "./server/mergeMessage": {
       "types": "./src/server/mergeMessage.ts",
       "import": "./src/server/mergeMessage.ts"
