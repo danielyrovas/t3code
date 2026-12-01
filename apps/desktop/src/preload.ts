@@ -7,11 +7,14 @@ import type {
   DesktopPreviewRecordingInputEvent,
   DesktopPreviewTabState,
   DesktopSnapShotEvent,
+  GitHubNotificationTrayAction,
+  GitHubNotificationTrayInbox,
 } from "@t3tools/contracts";
 import { exposeClerkBridge } from "@clerk/electron/preload";
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 
 import * as IpcChannels from "./ipc/channels.ts";
+import * as GitHubTrayChannels from "./ipc/githubTrayChannels.ts";
 import { mergeLegacyLocalStorage } from "./legacyLocalStorageMerge.ts";
 
 declare const __T3CODE_BUILD_CONNECT_CONFIG__: NonNullable<DesktopBridge["connectConfig"]> | null;
@@ -135,6 +138,37 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     const handler = () => listener();
     ipcRenderer.on(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, handler);
     return () => ipcRenderer.removeListener(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, handler);
+  },
+  setGitHubNotificationTray: (tray) =>
+    ipcRenderer.invoke(GitHubTrayChannels.SET_GITHUB_NOTIFICATION_TRAY_CHANNEL, tray),
+  onGitHubNotificationTrayAction: (listener) => {
+    // The main process validated the action before forwarding it.
+    const handler = (_event: Electron.IpcRendererEvent, action: GitHubNotificationTrayAction) =>
+      listener(action);
+    ipcRenderer.on(GitHubTrayChannels.GITHUB_NOTIFICATION_TRAY_ACTION_CHANNEL, handler);
+    return () =>
+      ipcRenderer.removeListener(
+        GitHubTrayChannels.GITHUB_NOTIFICATION_TRAY_ACTION_CHANNEL,
+        handler,
+      );
+  },
+  // The main process answers these only from the tray inbox popup's window.
+  githubTrayPopup: {
+    onInbox: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, inbox: GitHubNotificationTrayInbox) =>
+        listener(inbox);
+      ipcRenderer.on(GitHubTrayChannels.GITHUB_NOTIFICATION_TRAY_POPUP_INBOX_CHANNEL, handler);
+      return () =>
+        ipcRenderer.removeListener(
+          GitHubTrayChannels.GITHUB_NOTIFICATION_TRAY_POPUP_INBOX_CHANNEL,
+          handler,
+        );
+    },
+    request: (request) =>
+      ipcRenderer.invoke(
+        GitHubTrayChannels.GITHUB_NOTIFICATION_TRAY_POPUP_REQUEST_CHANNEL,
+        request,
+      ),
   },
   onTrackpadScrollBegin: (listener) => {
     const handler = () => listener();

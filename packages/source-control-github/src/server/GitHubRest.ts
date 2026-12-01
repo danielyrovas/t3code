@@ -38,6 +38,10 @@ export interface GitHubRestInput {
   readonly accept?: string;
   /** Revalidate cached answers; 304 returns successfully without spending quota. */
   readonly ifNoneMatch?: string;
+  /** Revalidate by date (`Last-Modified`); 304 returns successfully, as for `ifNoneMatch`. */
+  readonly ifModifiedSince?: string;
+  /** Skip the app sign-in's token, for endpoints such as `/notifications` that refuse it. */
+  readonly personal?: boolean;
   readonly maxResponseBytes?: number;
   /** Use the status and headers for a success, but still read error bodies. */
   readonly discardSuccessBody?: boolean;
@@ -128,6 +132,7 @@ export const make = Effect.gen(function* () {
     readonly allowReserve: boolean;
     readonly acceptNotModified: boolean;
     readonly discardSuccessBody: boolean;
+    readonly personal?: boolean;
   }) {
     const host = normalizeHost(input.host);
     // Query strings can expose SHAs or branches in traces.
@@ -144,6 +149,7 @@ export const make = Effect.gen(function* () {
         resource: "core",
         allowReserve: input.allowReserve,
         timeout: input.timeout,
+        ...(input.personal === true ? { personal: true } : {}),
       },
       (headers) =>
         Effect.gen(function* () {
@@ -195,10 +201,14 @@ export const make = Effect.gen(function* () {
     const base = HttpClientRequest.make(input.method ?? "GET")(url).pipe(
       HttpClientRequest.setHeader("accept", input.accept ?? "application/vnd.github+json"),
     );
-    const withEtag =
-      input.ifNoneMatch === undefined
-        ? base
-        : base.pipe(HttpClientRequest.setHeader("if-none-match", input.ifNoneMatch));
+    const withEtag = base.pipe(
+      HttpClientRequest.setHeaders({
+        ...(input.ifNoneMatch === undefined ? {} : { "if-none-match": input.ifNoneMatch }),
+        ...(input.ifModifiedSince === undefined
+          ? {}
+          : { "if-modified-since": input.ifModifiedSince }),
+      }),
+    );
     const request =
       input.body === undefined
         ? withEtag
@@ -212,8 +222,9 @@ export const make = Effect.gen(function* () {
           maxResponseBytes: input.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES,
           timeout: input.timeout,
           allowReserve: input.allowReserve ?? interactive,
-          acceptNotModified: input.ifNoneMatch !== undefined,
+          acceptNotModified: input.ifNoneMatch !== undefined || input.ifModifiedSince !== undefined,
           discardSuccessBody: input.discardSuccessBody === true,
+          personal: input.personal === true,
         }),
       ),
     );

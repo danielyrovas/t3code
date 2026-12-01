@@ -17,6 +17,7 @@ import type { SourceControlDefinition } from "../shared/definition.ts";
 
 import type { SourceControlProviderDiscoverySpec } from "./discovery.ts";
 import type { IssueTrackerApi } from "./IssueTracker.ts";
+import type { SourceControlNotificationsApi } from "./notifications.ts";
 import type { PullRequestProviderApi } from "./PullRequestProvider.ts";
 import type * as SourceControlHost from "./SourceControlHost.ts";
 import type * as SourceControlProvider from "./SourceControlProvider.ts";
@@ -73,6 +74,8 @@ export interface SourceControlDriverInstance {
   readonly isRepositoryStarred?: (host: string, repository: string) => Effect.Effect<boolean>;
   /** Stars `repository` as the server's account on `host`; false when the forge refused. */
   readonly starRepository?: (host: string, repository: string) => Effect.Effect<boolean>;
+  /** The server account's notification inbox on the host. */
+  readonly notifications?: SourceControlNotificationsApi;
 }
 
 /** What the server gives every driver. A driver builds anything else it needs itself. */

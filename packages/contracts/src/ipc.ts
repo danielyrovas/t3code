@@ -12,6 +12,11 @@ import type {
 } from "./browserImport.ts";
 import { AuthAccessTokenResult, AuthSessionState } from "./auth.ts";
 import { AdvertisedEndpoint } from "./remoteAccess.ts";
+import type {
+  GitHubNotificationTrayAction,
+  GitHubNotificationTrayInbox,
+  GitHubNotificationTrayPopupRequest,
+} from "./githubNotifications.ts";
 import { ExecutionEnvironmentDescriptor } from "./environment.ts";
 import { type ClientSettings, type QuitConfirmationMode, SnapShotShortcut } from "./settings.ts";
 import type { EditorId } from "./editor.ts";
@@ -1141,6 +1146,23 @@ export interface DesktopBridge {
   restartAudioService?: () => Promise<boolean>;
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
+  /** The GitHub notifications menu-bar (tray) item; `null` removes it. */
+  setGitHubNotificationTray?: (
+    tray: {
+      title: string;
+      tooltip: string;
+      image: string;
+      inbox: GitHubNotificationTrayInbox;
+    } | null,
+  ) => Promise<void>;
+  onGitHubNotificationTrayAction?: (
+    listener: (action: GitHubNotificationTrayAction) => void,
+  ) => () => void;
+  /** Only in the tray inbox popup window. */
+  githubTrayPopup?: {
+    onInbox: (listener: (inbox: GitHubNotificationTrayInbox) => void) => () => void;
+    request: (request: GitHubNotificationTrayPopupRequest) => Promise<void>;
+  };
   onTrackpadScrollBegin: (listener: () => void) => () => void;
   onTrackpadScrollEnd: (listener: () => void) => () => void;
   /**
