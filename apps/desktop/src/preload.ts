@@ -12,6 +12,7 @@ import { exposeClerkBridge } from "@clerk/electron/preload";
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 
 import * as IpcChannels from "./ipc/channels.ts";
+import * as GitHubTrayChannels from "./ipc/githubTrayChannels.ts";
 import { mergeLegacyLocalStorage } from "./legacyLocalStorageMerge.ts";
 
 declare const __T3CODE_BUILD_CONNECT_CONFIG__: NonNullable<DesktopBridge["connectConfig"]> | null;
@@ -140,6 +141,17 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     const handler = () => listener();
     ipcRenderer.on(IpcChannels.SYSTEM_RESUME_CHANNEL, handler);
     return () => ipcRenderer.removeListener(IpcChannels.SYSTEM_RESUME_CHANNEL, handler);
+  },
+  setGitHubNotificationTray: (tray) =>
+    ipcRenderer.invoke(GitHubTrayChannels.SET_GITHUB_NOTIFICATION_TRAY_CHANNEL, tray),
+  onGitHubNotificationTrayClick: (listener) => {
+    const handler = () => listener();
+    ipcRenderer.on(GitHubTrayChannels.GITHUB_NOTIFICATION_TRAY_CLICK_CHANNEL, handler);
+    return () =>
+      ipcRenderer.removeListener(
+        GitHubTrayChannels.GITHUB_NOTIFICATION_TRAY_CLICK_CHANNEL,
+        handler,
+      );
   },
   onTrackpadScrollBegin: (listener) => {
     const handler = () => listener();

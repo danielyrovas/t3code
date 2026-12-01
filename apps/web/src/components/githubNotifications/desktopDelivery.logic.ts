@@ -13,6 +13,7 @@ export type DeliveryWatermark = typeof DeliveryWatermark.Type;
 
 export const DELIVERY_WATERMARK_KEY = "t3code:github-notifications:delivered";
 export const DESKTOP_NOTIFICATIONS_KEY = "t3code:github-notifications:desktop";
+export const TRAY_KEY = "t3code:github-notifications:tray";
 /** Past this many new threads at once, one summary notification stands in for them. */
 export const MAX_INDIVIDUAL_NOTIFICATIONS = 3;
 

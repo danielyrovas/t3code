@@ -22,6 +22,7 @@ const CREDENTIAL_SOURCE_LABELS: Record<string, string> = {
 /** Settings → Source control & issues: the primary server's GitHub notification poller. */
 export function GitHubNotificationSettings() {
   const prefs = useGitHubDeliveryPrefs();
+  const hasTray = window.desktopBridge?.setGitHubNotificationTray !== undefined;
   const environmentId = usePrimaryEnvironmentId();
   const settings = useAtomValue(primaryServerSettingsAtom).githubNotifications;
   const { snapshot } = useGitHubNotifications();
@@ -127,6 +128,20 @@ export function GitHubNotificationSettings() {
               />
             }
           />
+          {hasTray ? (
+            <SettingsRow
+              devicePreference
+              title="Menu bar count"
+              description="Show the unread count in the menu bar or system tray."
+              control={
+                <Switch
+                  checked={prefs.tray}
+                  onCheckedChange={prefs.setTray}
+                  aria-label="Menu bar count"
+                />
+              }
+            />
+          ) : null}
         </>
       ) : null}
     </SettingsSection>

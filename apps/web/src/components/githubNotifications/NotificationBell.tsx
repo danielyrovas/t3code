@@ -58,6 +58,7 @@ function NotificationBellItem({
               render={
                 <SidebarMenuButton
                   aria-label={label}
+                  data-github-notification-bell=""
                   size="icon"
                   className="relative overflow-visible"
                 >

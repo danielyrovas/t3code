@@ -1168,6 +1168,12 @@ export interface DesktopBridge {
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
   onSystemResume: (listener: () => void) => () => void;
+  /** The GitHub notifications menu-bar (tray) item; `null` removes it. */
+  setGitHubNotificationTray?: (
+    tray: { title: string; tooltip: string; image: string } | null,
+  ) => Promise<void>;
+  /** The tray item this window set was clicked; the desktop host focuses the window. */
+  onGitHubNotificationTrayClick?: (listener: () => void) => () => void;
   onTrackpadScrollBegin: (listener: () => void) => () => void;
   onTrackpadScrollEnd: (listener: () => void) => () => void;
   /** Chromium can hold a `localStorage` write in memory for up to a minute; this commits it to disk. */
