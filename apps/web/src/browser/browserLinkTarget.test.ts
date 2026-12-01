@@ -20,4 +20,27 @@ describe("resolveLinkTarget", () => {
       );
     }
   });
+
+  it("opens report links in the app when the preference is system", () => {
+    const url = "http://localhost:7391/t3code--plan.md";
+    expect(resolveLinkTarget({ url, event: click, preference: "system", canOpenInApp: true })).toBe(
+      "app",
+    );
+    expect(
+      resolveLinkTarget({
+        url,
+        event: { ...click, metaKey: true },
+        preference: "system",
+        canOpenInApp: true,
+      }),
+    ).toBe("system");
+    expect(
+      resolveLinkTarget({
+        url: "http://localhost:5173/",
+        event: click,
+        preference: "system",
+        canOpenInApp: true,
+      }),
+    ).toBe("system");
+  });
 });
