@@ -22,6 +22,9 @@ export interface ResolveLinkTargetInput {
   readonly canOpenInApp: boolean;
 }
 
+// Fork: these links open in the integrated browser even when the preference is "system".
+const IN_APP_URL_PREFIXES = ["http://localhost:7391/"];
+
 export function resolveLinkTarget(input: ResolveLinkTargetInput): BrowserLinkTarget {
   if (
     input.event.metaKey ||
@@ -31,7 +34,8 @@ export function resolveLinkTarget(input: ResolveLinkTargetInput): BrowserLinkTar
     input.event.button === 1
   )
     return "system";
-  if (input.preference !== "app") return "system";
+  const forcedInApp = IN_APP_URL_PREFIXES.some((prefix) => input.url.startsWith(prefix));
+  if (input.preference !== "app" && !forcedInApp) return "system";
   if (!input.canOpenInApp) return "system";
   if (!isWebUrl(input.url)) return "system";
   return "app";
