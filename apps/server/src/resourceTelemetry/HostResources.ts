@@ -149,6 +149,36 @@ function psiAverage(text: string, kind: "some" | "full", window: "avg10" | "avg6
   return value === undefined ? null : Number(value);
 }
 
+/** Milliseconds each block device has had IO in flight (`io_ticks`), by name. */
+function diskBusyMillis(diskstats: string): ReadonlyMap<string, number> {
+  const busy = new Map<string, number>();
+  for (const line of diskstats.split("\n")) {
+    const fields = line.trim().split(/\s+/);
+    const ticks = Number(fields[12]);
+    if (fields[2] !== undefined && Number.isFinite(ticks)) busy.set(fields[2], ticks);
+  }
+  return busy;
+}
+
+interface DiskBusyReading {
+  readonly at: number;
+  readonly busy: ReadonlyMap<string, number>;
+}
+
+/** Percent of the time between two readings that the busiest device had IO in flight. */
+function diskBusyBetween(before: DiskBusyReading | null, after: DiskBusyReading): number | null {
+  const elapsed = before === null ? 0 : after.at - before.at;
+  if (before === null || elapsed <= 0 || elapsed > CPU_SAMPLE_MAX_AGE_MS || after.busy.size === 0) {
+    return null;
+  }
+  let busiest = 0;
+  for (const [device, ticks] of after.busy) {
+    const earlier = before.busy.get(device);
+    if (earlier !== undefined && ticks >= earlier) busiest = Math.max(busiest, ticks - earlier);
+  }
+  return Math.min(100, (busiest / elapsed) * 100);
+}
+
 export interface PressureSample {
   /** Linux PSI avg10 percentages for memory: the host's, or the server cgroup's without the slice. */
   readonly memorySome: number | null;
@@ -161,6 +191,8 @@ export interface PressureSample {
   /** Linux PSI avg60 percentages; a minute, so a build's burst is not an overload. */
   readonly cpuSome: number | null;
   readonly ioFull: number | null;
+  /** Percent of the time since the previous sample that the busiest block device had IO in flight. */
+  readonly diskBusy: number | null;
   /** One-minute load average per CPU, where PSI is missing. */
   readonly loadPerCpu: number | null;
   /** Share of CPU time idle since the previous sample. */
@@ -274,7 +306,13 @@ export function nextPressureLevels(
             sample.cpuIdle,
           )
         : previous.cpu;
-  const io = sample.ioFull === null ? previous.io : grade(previous.io, sample.ioFull, 10, 30);
+  // PSI counts io_uring waiters (an idle Ghostty) as IO stalls, but no task can wait on a disk
+  // for longer than some disk had IO in flight.
+  const ioStall =
+    sample.ioFull === null || sample.diskBusy === null
+      ? sample.ioFull
+      : Math.min(sample.ioFull, sample.diskBusy);
+  const io = ioStall === null ? previous.io : grade(previous.io, ioStall, 10, 30);
   const disk =
     sample.diskFreeBytes === null || sample.diskTotalBytes === null
       ? previous.disk
@@ -623,6 +661,7 @@ const make = Effect.fn("makeHostResources")(function* () {
   const lastSampledAt = yield* Ref.make<number | null>(null);
   const unreadSamples = yield* Ref.make({ memory: 0, cpu: 0, io: 0, disk: 0 });
   const lastHostCpu = yield* Ref.make<CpuReading | null>(null);
+  const lastDiskBusy = yield* Ref.make<DiskBusyReading | null>(null);
   const lastAgentCpu = yield* Ref.make<{
     readonly at: number;
     readonly usage: ReadonlyMap<string, number>;
@@ -950,6 +989,14 @@ const make = Effect.fn("makeHostResources")(function* () {
         (yield* readFile(`${CGROUP_ROOT}/io.pressure`)) ||
         (yield* readFile("/proc/pressure/io"))
       : "";
+    const diskBusyReading: DiskBusyReading = {
+      at: yield* Clock.currentTimeMillis,
+      busy: diskBusyMillis(linux ? yield* readFile("/proc/diskstats") : ""),
+    };
+    const diskBusy = diskBusyBetween(
+      yield* Ref.getAndSet(lastDiskBusy, diskBusyReading),
+      diskBusyReading,
+    );
     const agentsPsi =
       agents === undefined ? "" : yield* readFile(`/sys/fs/cgroup${agents.slice}/memory.pressure`);
     const meminfo = agents === undefined ? "" : yield* readFile("/proc/meminfo");
@@ -1008,6 +1055,7 @@ const make = Effect.fn("makeHostResources")(function* () {
       darwinMemoryLevel,
       cpuSome,
       ioFull: psiAverage(ioPsi, "full", "avg60"),
+      diskBusy,
       loadPerCpu,
       cpuIdle,
       diskFreeBytes: disk?.free ?? null,

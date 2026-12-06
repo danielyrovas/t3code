@@ -501,6 +501,7 @@ const quiet: HostResources.PressureSample = {
   darwinMemoryLevel: null,
   cpuSome: 0,
   ioFull: 0,
+  diskBusy: null,
   loadPerCpu: null,
   cpuIdle: null,
   diskFreeBytes: 500 * GiB,
@@ -514,6 +515,7 @@ const unread: HostResources.PressureSample = {
   darwinMemoryLevel: null,
   cpuSome: null,
   ioFull: null,
+  diskBusy: null,
   loadPerCpu: null,
   cpuIdle: null,
   diskFreeBytes: null,
@@ -568,6 +570,12 @@ describe("pressure levels", () => {
       previous: {},
       sample: { ...quiet, ioFull: 12 },
       expected: { io: "elevated" },
+    },
+    {
+      name: "io_uring waits counted as IO stalls while the disks sit idle",
+      previous: { io: "severe" },
+      sample: { ...quiet, ioFull: 80, diskBusy: 1 },
+      expected: {},
     },
     {
       name: "a disk under 5 GiB free",
