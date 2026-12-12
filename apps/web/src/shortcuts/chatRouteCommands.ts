@@ -10,10 +10,7 @@ import { useComposerDraftStore } from "../composerDraftStore";
 import { dispatchPreviewAction, type PreviewAction } from "../components/preview/previewActionBus";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 import { isBrowserSurfaceFocused, isPanelFindAvailable } from "../lib/previewFocus";
-import {
-  resolveScopedNewThreadProjectRef,
-  shouldCreateNewThreadInCurrentProject,
-} from "../components/Sidebar.logic";
+import { shouldCreateNewThreadInCurrentProject } from "../components/Sidebar.logic";
 import {
   createNewThreadHandler,
   readLastUsedProjectKey,
@@ -22,16 +19,10 @@ import {
 import { createScratchProjectActions } from "../hooks/useScratchProject";
 import { getClientSettings } from "../hooks/useSettings";
 import { startNewThreadFromContext } from "../lib/chatThreadActions";
-import {
-  pickableProjectGroups,
-  selectProjectGroupingSettings,
-} from "@t3tools/client-runtime/state/project-grouping";
+import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import {
-  buildSidebarProjectSnapshots,
-  resolveSidebarProjectScopeKeys,
-} from "../sidebarProjectGrouping";
+import { buildSidebarProjectSnapshots } from "../sidebarProjectGrouping";
 import { readProjects, readThreadShell } from "../state/entities";
 import { defaultProjectFallbackReadyAtom } from "../state/projects";
 import { environmentPresentations } from "../state/presentation";
@@ -152,27 +143,8 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
         void scratch.startScratchThread(environmentId);
       },
       "chat.new": (event) => {
+        // Always pick, even with a filtered sidebar; the picker re-filters to the choice.
         const groups = readProjectGroups();
-        const settings = getClientSettings();
-        const scopeKeys = resolveSidebarProjectScopeKeys({
-          groups,
-          keys: useUiStateStore.getState().sidebarProjectScopeKeys,
-          settings: selectProjectGroupingSettings(settings),
-        });
-        const { activeThread, activeDraftThread } = readThreadContext();
-        const scopedProjectRef = resolveScopedNewThreadProjectRef({
-          shiftKey: false,
-          // The folder sidebar's header button always opens the picker.
-          scopedProjectGroups: settings.boringSidebarEnabled
-            ? []
-            : pickableProjectGroups(groups).filter((group) => scopeKeys.includes(group.projectKey)),
-          viewed: activeThread ?? activeDraftThread,
-        });
-        if (scopedProjectRef) {
-          claim(event);
-          void handleNewThread(scopedProjectRef);
-          return;
-        }
         if (
           !shouldCreateNewThreadInCurrentProject(
             false,

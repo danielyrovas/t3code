@@ -1,0 +1,65 @@
+import { DEFAULT_CLIENT_SETTINGS, EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { AnyRouter } from "@tanstack/react-router";
+import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import * as commandPalette from "../commandPaletteBus";
+import * as newThread from "../hooks/useHandleNewThread";
+import * as settings from "../hooks/useSettings";
+import { buildSidebarProjectSnapshots } from "../sidebarProjectGrouping";
+import * as entities from "../state/entities";
+import type { Project } from "../types";
+import { useUiStateStore } from "../uiStateStore";
+import { installChatRouteCommands } from "./chatRouteCommands";
+import * as dispatcher from "./dispatcher";
+
+function project(id: string): Project {
+  return {
+    id: ProjectId.make(id),
+    environmentId: EnvironmentId.make("local"),
+    title: id,
+    workspaceRoot: `/projects/${id}`,
+    repositoryIdentity: null,
+    defaultModelSelection: null,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    scripts: [],
+  };
+}
+
+describe("chat.new with a filtered sidebar", () => {
+  it("still opens the project picker", () => {
+    using _settings = vi
+      .spyOn(settings, "getClientSettings")
+      .mockReturnValue(DEFAULT_CLIENT_SETTINGS);
+    using _projects = vi
+      .spyOn(entities, "readProjects")
+      .mockReturnValue([project("active"), project("idle")]);
+    using openPicker = vi.spyOn(commandPalette, "openCommandPalette").mockImplementation(() => {});
+    const handleNewThread = vi.fn(async () => {});
+    using _handler = vi
+      .spyOn(newThread, "createNewThreadHandler")
+      .mockReturnValue(handleNewThread as never);
+    using register = vi.spyOn(dispatcher, "registerCommands").mockReturnValue(() => {});
+    const router = { state: { matches: [] } } as unknown as AnyRouter;
+    using stack = new DisposableStack();
+    stack.defer(installChatRouteCommands(router));
+    const idleKey = buildSidebarProjectSnapshots({
+      projects: [project("idle")],
+      groupScratchProjects: true,
+      settings: selectProjectGroupingSettings(DEFAULT_CLIENT_SETTINGS),
+      primaryEnvironmentId: null,
+      resolveEnvironmentLabel: () => null,
+    })[0]!.projectKey;
+    useUiStateStore.setState({ sidebarProjectScopeKeys: [idleKey] });
+    stack.defer(() => useUiStateStore.setState({ sidebarProjectScopeKeys: [] }));
+
+    register.mock.calls[0]![0]["chat.new"]!({
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn(),
+    } as unknown as KeyboardEvent);
+
+    expect(openPicker).toHaveBeenCalledWith({ open: "new-thread-in" });
+    expect(handleNewThread).not.toHaveBeenCalled();
+  });
+});

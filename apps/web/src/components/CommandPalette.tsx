@@ -307,6 +307,7 @@ import { readPullRequestListPreferences } from "~/components/pullRequest/pullReq
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
+import { useUiStateStore } from "../uiStateStore";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
@@ -1103,6 +1104,11 @@ function OpenCommandPaletteDialog(props: {
                 member.id === contextualProjectRef.projectId &&
                 isPickableProjectMember(member),
             );
+          // A filtered sidebar follows the picked project so the new thread shows in it.
+          const uiState = useUiStateStore.getState();
+          if (group && uiState.sidebarProjectScopeKeys.length > 0) {
+            uiState.setSidebarProjectScopeKeys([group.projectKey]);
+          }
           await handleNewThread(
             contextualProjectIsEligible
               ? contextualProjectRef
