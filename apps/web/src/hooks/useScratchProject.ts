@@ -20,6 +20,7 @@ import {
   usePrimaryEnvironmentId,
 } from "~/state/environments";
 import { projectEnvironment } from "~/state/projects";
+import { addScratchProjectToSidebarFilter } from "../shortcuts/forkChatNewPicker";
 import { type NewThreadHandler, useNewThreadHandler } from "./useHandleNewThread";
 
 async function reportScratchFailure(error: unknown, title?: string) {
@@ -83,6 +84,7 @@ export function createScratchProjectActions(input: {
   const startScratchThread = async (environmentId: EnvironmentId) => {
     const project = await openScratchProject(environmentId);
     if (project) {
+      addScratchProjectToSidebarFilter(project);
       await input
         .handleNewThread(scopeProjectRef(project.environmentId, project.id))
         .catch((error: unknown) => reportScratchFailure(error));

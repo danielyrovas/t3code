@@ -309,6 +309,7 @@ import { readPullRequestListPreferences } from "~/components/pullRequest/pullReq
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
+import { followPickedProjectInSidebar } from "../shortcuts/forkChatNewPicker";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
@@ -1131,6 +1132,7 @@ function OpenCommandPaletteDialog(props: {
                 member.id === contextualProjectRef.projectId &&
                 isPickableProjectMember(member),
             );
+          if (group) followPickedProjectInSidebar(group.projectKey);
           await handleNewThread(
             contextualProjectIsEligible
               ? contextualProjectRef
