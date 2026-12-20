@@ -40,6 +40,7 @@ import {
   openDiffFilePrimaryAction,
   resolveDiffPathForWorkspace,
 } from "../diffFileActions";
+import { openInNeovimOrViewer } from "../lib/neovimOpen";
 import { toolCallDiff } from "../lib/toolCallDiff";
 import { useCheckpointDiff, useTurnItemDetail } from "~/state/queries";
 import {
@@ -1226,6 +1227,7 @@ export default function DiffPanel({
         repositoryFile === null ? filePath : (repositoryFile.threadPath ?? repositoryFile.path),
       activeCwd: repositoryFile?.threadPath === null ? repositoryFile.cwd : activeCwd,
       repositoryRoot: repositoryFile ? undefined : diffPathRepositoryRoot,
+      openInNeovim: openInNeovimOrViewer,
       openInEditor: (targetPath, options) => {
         void (async () => {
           const result = await openInPreferredEditor(targetPath, options);
@@ -2077,6 +2079,7 @@ export default function DiffPanel({
                             filePath,
                             workspaceRoot: activeCwd,
                             repositoryRoot: repositoryFile ? undefined : diffPathRepositoryRoot,
+                            threadRef,
                           }
                         : {
                             environmentId: activeThread?.environmentId ?? null,

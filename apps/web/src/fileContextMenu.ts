@@ -1,10 +1,13 @@
+import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { buildRemoteOpenUrl, EDITORS, type EditorId } from "@t3tools/contracts/editor";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
 
 import { contextMenuSourceOf } from "./contextMenuSource";
 import { joinDiffFilePath, resolveDiffPathForWorkspace } from "./diffFileActions";
+import { useRightPanelStore } from "./rightPanelStore";
 import {
   revealInFileExplorerLabelForKind,
   revealInFileExplorerLabelForOs,
@@ -30,6 +33,7 @@ import type { MessageResolver } from "./i18n/messages";
 export type FileContextMenuAction =
   | "reveal-in-folder"
   | "open"
+  | "open-in-files"
   /** Submenu parent; never the activated id. */
   | "open-with"
   | `editor:${EditorId}`;
@@ -41,6 +45,8 @@ export interface FileContextMenuTarget {
   readonly workspaceRoot: string | undefined;
   readonly repositoryRoot?: string | undefined;
   readonly isDirectory?: boolean;
+  /** Offers this thread's file viewer, which the primary click skips while a Neovim takes the file. */
+  readonly threadRef?: ScopedThreadRef | null | undefined;
 }
 
 function resolveFileContextMenuAbsolutePath(target: FileContextMenuTarget): string | null {
@@ -71,6 +77,7 @@ function buildFileContextMenuItems(input: {
   readonly capabilities: FileContextMenuCapabilities;
   readonly editorIcons: ReadonlyMap<EditorId, string>;
   readonly resolve: MessageResolver;
+  readonly canOpenInFiles: boolean;
 }): readonly ContextMenuItem<FileContextMenuAction>[] {
   if (!input.hasAbsolutePath) return [];
   const items: ContextMenuItem<FileContextMenuAction>[] = [];
@@ -102,6 +109,10 @@ function buildFileContextMenuItems(input: {
         };
       }),
     });
+  }
+  if (input.canOpenInFiles) {
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- fork-specific control
+    items.push({ id: "open-in-files", label: "Open in file viewer" });
   }
   return items;
 }
@@ -153,6 +164,19 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
   ): Promise<void> => {
     const absolutePath = resolveFileContextMenuAbsolutePath(target);
     if (absolutePath === null || environmentId === null) return;
+    if (action === "open-in-files") {
+      const workspaceFilePath = resolveDiffPathForWorkspace({
+        filePath: target.filePath,
+        workspaceRoot: target.workspaceRoot,
+        repositoryRoot: target.repositoryRoot,
+      });
+      if (target.threadRef && workspaceFilePath) {
+        useRightPanelStore
+          .getState()
+          .openFile(target.threadRef, projectPanelPath(workspaceFilePath));
+      }
+      return;
+    }
 
     const reveal = action === "reveal-in-folder";
     const editor =
@@ -207,6 +231,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
       capabilities,
       editorIcons,
       resolve,
+      canOpenInFiles: Boolean(target.threadRef),
     });
     const absolutePath = resolveFileContextMenuAbsolutePath(target);
     const canCopy = copyFile !== null && absolutePath !== null && target.isDirectory !== true;
@@ -231,6 +256,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
         capabilities,
         editorIcons,
         resolve,
+        canOpenInFiles: Boolean(target.threadRef),
       }),
     capabilities,
     activate,

@@ -164,6 +164,7 @@ import { rightPanelHostRef, startPanelOpen, useRightPanelStore } from "../rightP
 import { FileLinkOpenerContext } from "./files/fileLinkOpener";
 import { useDiffPanelStore } from "../diffPanelStore";
 import { findLatestTurnChangingFile } from "@t3tools/client-runtime/state/thread-checkpoints";
+import { openInNeovimOrViewer } from "../lib/neovimOpen";
 import { useOpenIssueLink } from "../lib/openIssueLink";
 import {
   preloadIssueDetailPanel,
@@ -1200,17 +1201,33 @@ function useChatMarkdownState(
     fileLinkMeta: MarkdownFileLinkMeta,
     panelPath: string,
     isDirectory: boolean,
+    tryNeovim = true,
   ) => {
     if (!threadRef) return;
-    if (isDirectory) {
-      useRightPanelStore
-        .getState()
-        .openFile(threadRef, resolvePanelFilePath(threadRef, panelPath, cwd));
-      return;
-    }
-    const openAt = (path: string) =>
-      openFileLink(threadRef, resolvePanelFilePath(threadRef, path, cwd), fileLinkMeta.line);
+    const openAt = (path: string) => {
+      const openViewer = () => {
+        const viewerPath = resolvePanelFilePath(threadRef, path, cwd);
+        if (isDirectory) useRightPanelStore.getState().openFile(threadRef, viewerPath);
+        else openFileLink(threadRef, viewerPath, fileLinkMeta.line);
+      };
+      if (!cwd || !tryNeovim) {
+        openViewer();
+        return;
+      }
+      openInNeovimOrViewer(
+        threadRef.environmentId,
+        {
+          path: resolveWorkspaceFilePath(path, cwd),
+          line: fileLinkMeta.line,
+          column: fileLinkMeta.column,
+          workspace: threadPanelRoot(threadRef) ?? cwd,
+          threadId: threadRef.threadId,
+        },
+        openViewer,
+      );
+    };
     if (
+      isDirectory ||
       fileLinkMeta.workspaceLookupPath === null ||
       !cwd ||
       workspaceLinkLookupQuery(panelPath, cwd) === null
@@ -1328,6 +1345,9 @@ function useChatMarkdownState(
         }
         onOpenInPanel={(path, isDirectory) => openFileInPanel(fileLinkMeta, path, isDirectory)}
         resolveOpenInDiff={() => resolveOpenInDiff(fileLinkMeta)}
+        onOpenInFiles={(path, isDirectory) =>
+          openFileInPanel(fileLinkMeta, path, isDirectory, false)
+        }
         onOpenMedia={
           threadRef && canPreviewMedia
             ? () => openMarkdownMedia(mediaPath, async () => (await resolveHostPath()).absolutePath)
