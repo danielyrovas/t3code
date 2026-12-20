@@ -40,6 +40,7 @@ import {
 } from "./composerDraftStore";
 import { environmentCatalog } from "./connection/catalog";
 import { startComposerPromptSync } from "./composerPromptSync";
+import { startGitHubNotificationDelivery } from "./components/githubNotifications/desktopDelivery";
 import { startDefaultThemeAdoption } from "./hooks/useDefaultTheme";
 import { startEnvironmentThemeRepaint } from "./hooks/useEnvironmentTheme";
 import { startThemeBackground } from "./themeBackground";
@@ -354,6 +355,7 @@ export function startAppServices(): AppRouter {
   });
   installIdleThreadPages();
   startComposerPromptSync();
+  startGitHubNotificationDelivery();
   startMainAppLocationTracking(router);
   startWorkspaceFocus(router);
   startThreadVisitedMigration(appAtomRegistry);
