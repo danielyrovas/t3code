@@ -364,6 +364,13 @@ import {
   ComposerReportPromptResult,
 } from "./composerPrompt.ts";
 import {
+  GitHubNotificationsActionInput,
+  GitHubNotificationsError,
+  GitHubNotificationsMarkAllReadInput,
+  GitHubNotificationsRefreshInput,
+  GitHubNotificationsSnapshot,
+} from "./githubNotifications.ts";
+import {
   DiscoveredLocalServerList,
   ConfiguredLocalServerUrls,
   HtmlPreviewTheme,
@@ -643,6 +650,10 @@ export const WS_METHODS = {
 
   composerReportPrompt: "composer.reportPrompt",
 
+  githubNotificationsAction: "githubNotifications.action",
+  githubNotificationsMarkAllRead: "githubNotifications.markAllRead",
+  githubNotificationsRefresh: "githubNotifications.refresh",
+
   deviceConfigure: "device.configure",
   deviceList: "device.list",
   deviceTestHost: "device.testHost",
@@ -824,6 +835,7 @@ export const WS_METHODS = {
   subscribePreviewEvents: "subscribePreviewEvents",
   subscribeHtmlPreviewTheme: "subscribeHtmlPreviewTheme",
   subscribeComposerPrompts: "subscribeComposerPrompts",
+  subscribeGitHubNotifications: "subscribeGitHubNotifications",
   subscribeDiscoveredLocalServers: "subscribeDiscoveredLocalServers",
   subscribeDeviceState: "subscribeDeviceState",
   subscribeServerConfig: "subscribeServerConfig",
@@ -2296,6 +2308,31 @@ const WsComposerReportPromptRpc = Rpc.make(WS_METHODS.composerReportPrompt, {
   error: EnvironmentAuthorizationError,
 });
 
+const WsGitHubNotificationsActionRpc = Rpc.make(WS_METHODS.githubNotificationsAction, {
+  payload: GitHubNotificationsActionInput,
+  success: Schema.Void,
+  error: Schema.Union([GitHubNotificationsError, EnvironmentAuthorizationError]),
+});
+
+const WsGitHubNotificationsMarkAllReadRpc = Rpc.make(WS_METHODS.githubNotificationsMarkAllRead, {
+  payload: GitHubNotificationsMarkAllReadInput,
+  success: Schema.Void,
+  error: Schema.Union([GitHubNotificationsError, EnvironmentAuthorizationError]),
+});
+
+const WsGitHubNotificationsRefreshRpc = Rpc.make(WS_METHODS.githubNotificationsRefresh, {
+  payload: GitHubNotificationsRefreshInput,
+  success: Schema.Void,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsSubscribeGitHubNotificationsRpc = Rpc.make(WS_METHODS.subscribeGitHubNotifications, {
+  payload: Schema.Struct({}),
+  success: GitHubNotificationsSnapshot,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
 const WsSubscribeComposerPromptsRpc = Rpc.make(WS_METHODS.subscribeComposerPrompts, {
   payload: Schema.Struct({}),
   success: ComposerPromptEvent,
@@ -3062,6 +3099,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsSubscribeHtmlPreviewThemeRpc,
   WsComposerReportPromptRpc,
   WsSubscribeComposerPromptsRpc,
+  WsGitHubNotificationsActionRpc,
+  WsGitHubNotificationsMarkAllReadRpc,
+  WsGitHubNotificationsRefreshRpc,
+  WsSubscribeGitHubNotificationsRpc,
   WsPreviewStopLocalServerRpc,
   WsSubscribeDiscoveredLocalServersRpc,
   WsDeviceConfigureRpc,
