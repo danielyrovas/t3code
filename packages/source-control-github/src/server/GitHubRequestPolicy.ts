@@ -260,6 +260,8 @@ export interface GitHubRequest {
   readonly allowReserve: boolean;
   /** Covers sending and reading the answer. Defaults to 30 seconds. */
   readonly timeout?: Duration.Input | undefined;
+  /** Skip the app sign-in's token and use the user's own credential. */
+  readonly personal?: boolean | undefined;
 }
 
 /** REST/GraphQL share credentials, slots, quota reserves and host-wide pauses. */
@@ -606,7 +608,7 @@ export const make = Effect.gen(function* () {
         );
 
     // Only an app credential is handed on, so this runs at most twice.
-    let held = yield* choose(host, false, undefined);
+    let held = yield* choose(host, input.personal === true, undefined);
     while (true) {
       const outcome = yield* attempt(held);
       if (outcome._tag === "Done") return outcome.value;
