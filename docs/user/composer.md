@@ -227,7 +227,8 @@ folder. With no such Neovim, the file opens in the file viewer. T3 Code finds a 
 the SHA-256 of the T3 Code home folder. With t3.nvim installed, the file opens through it,
 and its prompt goes to the thread you clicked in.
 A Neovim that `herdr-nvim` started opens the file through `herdr-nvim`, which also
-brings its herdr tab to the front. To use the file viewer, right-click the link and
+brings its herdr tab to the front. With **Settings → General → Open Neovim in Rex** on,
+T3 Code uses `rex-nvim` instead. To use the file viewer, right-click the link and
 choose **Open in file viewer**.
 
 ## HTML and PDF files in the file viewer

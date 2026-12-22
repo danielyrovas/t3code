@@ -304,7 +304,7 @@ export function neovimRequest(
   });
 }
 
-// Matches the open in ~/.config/mise/tasks/herdr-nvim: t3.nvim when loaded, else :edit.
+// Matches the open in ~/.config/mise/tasks/{herdr,rex}-nvim: t3.nvim when loaded, else :edit.
 const OPEN_LUA = `
 local path, line, col, thread = ...
 local t3 = package.loaded.t3
@@ -388,14 +388,15 @@ export async function findNeovimSocketForPath(input: {
   );
 }
 
-/**
- * `herdr-nvim` (~/.config/mise/tasks) started this Neovim; it also focuses the herdr tab and
- * the terminal that holds herdr, which an RPC open cannot.
- */
-const isHerdrSocket = (socket: string, baseDir: string) =>
-  NodePath.basename(socket).startsWith(`${homePrefix(baseDir)}herdr-`);
+/** The `neovimInRex` setting picks the script `<terminal>-nvim` (~/.config/mise/tasks). */
+export type NeovimTerminal = "herdr" | "rex";
 
-function openWithHerdrNvim(
+/** The terminal's script started this Neovim; it also focuses its tab, which an RPC open cannot. */
+const isTerminalSocket = (socket: string, baseDir: string, terminal: NeovimTerminal) =>
+  NodePath.basename(socket).startsWith(`${homePrefix(baseDir)}${terminal}-`);
+
+function openWithTerminalScript(
+  terminal: NeovimTerminal,
   path: string,
   line: number,
   column: number,
@@ -404,7 +405,7 @@ function openWithHerdrNvim(
   const location = line > 0 ? `${path}:${line}${column > 0 ? `:${column}` : ""}` : path;
   return new Promise((resolve, reject) =>
     NodeChildProcess.execFile(
-      "herdr-nvim",
+      `${terminal}-nvim`,
       [...(threadId ? ["--thread", threadId] : []), location],
       { cwd: NodePath.dirname(path), timeout: 10_000 },
       (error) => (error ? reject(error) : resolve()),
@@ -444,7 +445,7 @@ async function resolveOpenTarget(
 /** Opens the target in the Neovim whose cwd holds it; fails when none listens, so the client falls back. */
 export const launchNeovimEditor = Effect.fn("neovim.launchEditor")(function* (
   input: LaunchEditorInput,
-  options: { readonly baseDir: string },
+  options: { readonly baseDir: string; readonly terminal: NeovimTerminal },
 ) {
   const socketDir = defaultNeovimSocketDir(yield* HostProcess.Platform);
   return yield* Effect.tryPromise({
@@ -461,9 +462,15 @@ export const launchNeovimEditor = Effect.fn("neovim.launchEditor")(function* (
       if (!socket) throw new NeovimRpcError(`No Neovim listens for ${path}`);
       const line = target.line ?? 0;
       const column = target.column ?? 0;
-      if (isHerdrSocket(socket, options.baseDir)) {
-        // Without herdr-nvim on the server's PATH, the RPC open still opens the file.
-        const opened = await openWithHerdrNvim(path, line, column, input.threadId).then(
+      if (isTerminalSocket(socket, options.baseDir, options.terminal)) {
+        // Without the script on the server's PATH, the RPC open still opens the file.
+        const opened = await openWithTerminalScript(
+          options.terminal,
+          path,
+          line,
+          column,
+          input.threadId,
+        ).then(
           () => true,
           () => false,
         );

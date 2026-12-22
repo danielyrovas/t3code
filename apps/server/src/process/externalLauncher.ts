@@ -34,6 +34,7 @@ import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import type { NeovimTerminal } from "../terminal/neovim.ts";
 import { makeStaleWhileRevalidate } from "../environment/staleWhileRevalidate.ts";
 import * as WindowsShellOpen from "./windowsShellOpen.ts";
 import * as DesktopTelemetryReceiver from "../resourceTelemetry/DesktopTelemetryReceiver.ts";
@@ -541,7 +542,11 @@ export class ExternalLauncher extends Context.Service<
       FileManagerRevealKind | undefined
     >;
     readonly launchBrowser: (target: string) => Effect.Effect<void, ExternalLauncherError>;
-    readonly launchEditor: (input: LaunchEditorInput) => Effect.Effect<void, ExternalLauncherError>;
+    /** Fork: a wrapper script gets `neovimTerminal` as T3_NEOVIM_TERMINAL. */
+    readonly launchEditor: (
+      input: LaunchEditorInput,
+      neovimTerminal?: NeovimTerminal,
+    ) => Effect.Effect<void, ExternalLauncherError>;
   }
 >()("t3/process/externalLauncher") {}
 
@@ -1130,6 +1135,7 @@ const launchEditor = Effect.fn("externalLauncher.launchEditor")(function* (
   serviceSession: Effect.Effect<boolean>,
   revealInDesktopApp: (path: string) => Effect.Effect<boolean>,
   openFolder: WindowsShellOpen.WindowsFolderOpener,
+  neovimTerminal?: NeovimTerminal,
 ) {
   // Clients send `~/` host paths as written, and launches run without a shell to expand them.
   const home = yield* HostProcess.HomeDirectory;
@@ -1189,7 +1195,7 @@ const launchEditor = Effect.fn("externalLauncher.launchEditor")(function* (
       }
     }
   }
-  yield* launchEditorProcess(launch, workspace, input.threadId);
+  yield* launchEditorProcess(launch, workspace, input.threadId, neovimTerminal);
 });
 
 const GRAPHICAL_SESSION_ENV_KEYS: ReadonlySet<string> = new Set([
@@ -1312,6 +1318,7 @@ const launchEditorProcess = Effect.fn("externalLauncher.launchEditorProcess")(fu
   launch: EditorLaunch,
   cwd?: string,
   threadId?: string,
+  neovimTerminal?: NeovimTerminal,
 ): Effect.fn.Return<
   void,
   ExternalLauncherError,
@@ -1342,6 +1349,7 @@ const launchEditorProcess = Effect.fn("externalLauncher.launchEditorProcess")(fu
           ...(yield* readGraphicalSessionEnv()),
           // Fork: wrapper scripts pass it on, e.g. to t3.nvim.
           ...(threadId === undefined ? {} : { T3_THREAD_ID: threadId }),
+          ...(neovimTerminal === undefined ? {} : { T3_NEOVIM_TERMINAL: neovimTerminal }),
         },
         stdin: "ignore",
         stdout: "ignore",
@@ -1441,7 +1449,7 @@ export const make = Effect.gen(function* () {
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
     ),
     launchEditor: Effect.fnUntraced(
-      function* (input) {
+      function* (input, neovimTerminal) {
         return yield* provideCommandResolutionServices(
           launchEditor(
             input,
@@ -1449,6 +1457,7 @@ export const make = Effect.gen(function* () {
             cachedWindowsServiceSession,
             revealInDesktopApp,
             openFolder,
+            neovimTerminal,
           ),
         );
       },

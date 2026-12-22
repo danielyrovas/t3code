@@ -4776,9 +4776,15 @@ const layerWsRpc = (
               ),
             ),
           [WS_METHODS.shellOpenInEditor]: (input) =>
-            input.editor === "neovim"
-              ? launchNeovimEditor(input, { baseDir: config.baseDir })
-              : externalLauncher.launchEditor(input),
+            serverSettings.getSettings.pipe(
+              Effect.map((settings) => (settings.neovimInRex ? "rex" : "herdr")),
+              Effect.orElseSucceed(() => "herdr" as const),
+              Effect.flatMap((terminal) =>
+                input.editor === "neovim"
+                  ? launchNeovimEditor(input, { baseDir: config.baseDir, terminal })
+                  : externalLauncher.launchEditor(input, terminal),
+              ),
+            ),
           [WS_METHODS.filesystemGetMetadata]: (input) => workspaceFileSystem.getMetadata(input),
           [WS_METHODS.filesystemBrowse]: (input) =>
             workspaceEntries.browse(input).pipe(
