@@ -10,6 +10,7 @@ import { useEnvironmentsWithScope } from "../../state/session";
 import { PageEmptyState } from "../PageEmptyState";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { AutoImportSessionsRow } from "./AutoImportSessionsRow";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
 import { scopeProjectSettingsGroup } from "./ProjectSettingsPanel.logic";
@@ -158,6 +159,7 @@ function ImportProjectsSection() {
           </Button>
         }
       />
+      <AutoImportSessionsRow environmentId={environment.environmentId} />
     </SettingsSection>
   );
 }

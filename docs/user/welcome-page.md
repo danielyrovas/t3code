@@ -5,6 +5,7 @@ The Welcome page runs on a fresh local installation to help you verify an agent,
 - On a fresh desktop install, it first offers an optional sign-in to T3 Connect. Signing in opens T3 Connect setup, where you choose what to share. **Skip for now** goes straight to agent setup, and you can sign in later from the bottom of the Settings sidebar.
 - Reopen it anytime from **Settings → About → Welcome page → Open**.
 - To import more projects later, open **Settings → Projects → Import projects and their threads**. It scans the environment shown there and opens the full project list; pick another environment in Settings to import from it.
+- To keep importing sessions you run in a terminal, turn on **Import terminal sessions automatically** in the same place. It covers projects already in T3 Code, runs on startup and every 5 minutes, and waits until a session has been idle for 5 minutes. Threads you deleted are not imported again.
 - Hosted `app.t3.codes` skips this page and prompts you to sign in to T3 Connect and run `t3 connect` on your computer instead.
 
 ## Agents

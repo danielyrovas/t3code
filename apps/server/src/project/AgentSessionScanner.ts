@@ -303,6 +303,14 @@ export type AgentSessionSkipReason =
   | "outside-project"
   | "nothing-to-import";
 
+/** Fork: what automatic import needs to pass over a transcript without reading it. */
+export interface TranscriptRef {
+  readonly source: AgentSessionSource;
+  readonly providerInstanceId: ProviderInstanceId;
+  readonly filePath: string;
+  readonly mtimeMs: number;
+}
+
 export class AgentSessionScanner extends Context.Service<
   AgentSessionScanner,
   {
@@ -310,6 +318,7 @@ export class AgentSessionScanner extends Context.Service<
     readonly recentThreads: (
       workspaceRoot: string,
       completedSources?: ReadonlyArray<AgentSessionImportSource>,
+      skip?: (transcript: TranscriptRef) => boolean,
     ) => Stream.Stream<AgentSessionRecentThread, AgentSessionScanError>;
   }
 >()("t3/project/AgentSessionScanner") {}
@@ -2517,6 +2526,7 @@ export const make = Effect.gen(function* () {
   const prepareRecentThreads = Effect.fn("AgentSessionScanner.prepareRecentThreads")(function* (
     workspaceRoot: string,
     completedSources: ReadonlyArray<AgentSessionImportSource>,
+    skip?: (transcript: TranscriptRef) => boolean,
   ) {
     const { roots: explicitRoots } = yield* listProjects();
     const root = path.resolve(expandHomePath(workspaceRoot, homeDir));
@@ -2620,6 +2630,16 @@ export const make = Effect.gen(function* () {
           transcript.mtimeMs === null ||
           transcript.mtimeMs < cutoffMs ||
           transcript.mtimeMs > nowMs
+        ) {
+          continue;
+        }
+        if (
+          skip?.({
+            source: candidate.source,
+            providerInstanceId: candidate.providerInstanceId,
+            filePath: transcript.filePath,
+            mtimeMs: transcript.mtimeMs,
+          })
         ) {
           continue;
         }
@@ -2881,7 +2901,8 @@ export const make = Effect.gen(function* () {
   const recentThreads: AgentSessionScanner["Service"]["recentThreads"] = (
     workspaceRoot,
     completedSources = [],
-  ) => Stream.unwrap(prepareRecentThreads(workspaceRoot, completedSources));
+    skip,
+  ) => Stream.unwrap(prepareRecentThreads(workspaceRoot, completedSources, skip));
 
   return AgentSessionScanner.of({ scan, recentThreads });
 });
